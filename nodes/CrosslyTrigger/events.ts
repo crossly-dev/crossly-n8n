@@ -18,6 +18,11 @@ export const crosslyEvents: INodePropertyOptions[] = [
 		description: 'A platform session died; syncing for it has stopped until you reconnect',
 	},
 	{
+		name: 'Inventory Item Created',
+		value: 'inventory.created',
+		description: 'An inventory item was created',
+	},
+	{
 		name: 'Listing Created',
 		value: 'listing.created',
 		description: 'A listing was published on a platform',
@@ -26,6 +31,26 @@ export const crosslyEvents: INodePropertyOptions[] = [
 		name: 'Listing Delisted',
 		value: 'listing.delisted',
 		description: 'A platform listing came down, on request or reported gone by the marketplace',
+	},
+	{
+		name: 'Listing Publish Failed',
+		value: 'listing.publish_failed',
+		description: 'A crosspost to a marketplace failed: the platform and the reason',
+	},
+	{
+		name: 'Listing Sold',
+		value: 'listing.sold',
+		description: 'A listing sold on a marketplace',
+	},
+	{
+		name: 'Listing Updated',
+		value: 'listing.updated',
+		description: 'A listing was edited',
+	},
+	{
+		name: 'Low Stock',
+		value: 'inventory.low_stock',
+		description: 'An item\'s available stock fell to or below its reorder point',
 	},
 	{
 		name: 'Message Received',
@@ -68,6 +93,11 @@ export const crosslyEvents: INodePropertyOptions[] = [
 		description: 'The carrier reports the package delivered',
 	},
 	{
+		name: 'Order Disputed',
+		value: 'order.disputed',
+		description: 'A buyer opened a dispute or case on an order',
+	},
+	{
 		name: 'Order Refunded',
 		value: 'order.refunded',
 		description: 'An order was refunded, in full or in part: the amount, the running total and whether anything is left',
@@ -76,6 +106,16 @@ export const crosslyEvents: INodePropertyOptions[] = [
 		name: 'Order Shipped',
 		value: 'order.shipped',
 		description: 'The order shipped: marked shipped, or the carrier\'s first in-network scan. Once per order.',
+	},
+	{
+		name: 'Out of Stock',
+		value: 'inventory.zero_qty',
+		description: 'An item\'s available stock reached zero',
+	},
+	{
+		name: 'Payout Sent',
+		value: 'payout.sent',
+		description: 'A payout was sent to you',
 	},
 	{
 		name: 'Price Changed',
@@ -106,5 +146,10 @@ export const crosslyEvents: INodePropertyOptions[] = [
 		name: 'Stock Changed',
 		value: 'inventory.quantity_changed',
 		description: 'An item\'s stock changed, from any path (a sale, a cancellation, a return, an edit, the API): the counts after the change, and soldOut when none are left',
+	},
+	{
+		name: 'Tracking Updated',
+		value: 'tracking.updated',
+		description: 'A shipment\'s tracking status changed',
 	},
 ];

@@ -25,7 +25,7 @@ npm install n8n-nodes-crossly
 
 ## Connect your account
 
-1. In Crossly open **Settings → API & webhooks** and create a **personal access token** (`crossly_pat_…`). Give it the scopes your workflows need, e.g. `listings:read listings:write inventory:read inventory:write orders:read orders:write sales:read webhooks:read webhooks:write`.
+1. In Crossly open **Settings → API & webhooks** and create a **personal access token** (`crossly_pat_…`). Give it the scopes your workflows need, e.g. `listings:read listings:write inventory:read inventory:write orders:read orders:write sales:read inbox:read inbox:write webhooks:read webhooks:write` (`inbox:*` covers offers).
 2. In n8n create a **Crossly API** credential and paste the token. Leave **Base URL** as `https://crossly.net/api`.
 3. Save. n8n tests it with `GET /v1/me`.
 
@@ -48,8 +48,8 @@ Every endpoint comes from the public OpenAPI spec, [`https://crossly.net/openapi
 | Listing | Get | `GET /v1/listings/{id}` | `getListing` | `listings:read` |
 | Listing | Get Many | `GET /v1/listings` | `listListings` | `listings:read` |
 | Listing | Update | `PATCH /v1/listings/{id}` | `updateListing` | `listings:write` |
-| Offer | Get Many | `GET /v1/offers` | `getOffer` | |
-| Offer | Respond | `POST /v1/offers/{id}/respond` | `createOfferRespond` | |
+| Offer | Get Many | `GET /v1/offers` | `getOffer` | `inbox:read` |
+| Offer | Respond | `POST /v1/offers/{id}/respond` | `createOfferRespond` | `inbox:write` |
 | Order | Add Tracking | `POST /v1/orders/{id}/tracking` | `createOrderTracking` | `orders:write` |
 | Order | Get | `GET /v1/orders/{id}` | `getOrder` | `orders:read` |
 | Order | Get Many | `GET /v1/orders` | `listOrders` | `orders:read` |
@@ -58,8 +58,10 @@ Every endpoint comes from the public OpenAPI spec, [`https://crossly.net/openapi
 
 Notes:
 
-- **Get Many** pages with `page`/`limit` (100 per page) until a short page, because several Crossly lists omit totals. Filters map to the spec's query parameters (`platform`, `status`, `sku`, `tag`, `updatedSince`, `stillLive`, `platforms`, `platformMode`, `channel`).
+- **Get Many** pages with `page`/`limit` (100 per page) until a short page, because several Crossly lists omit totals. Filters map to the spec's query parameters (`platform`, `status`, `sku`, `tag`, `updatedSince`, `stillLive`, `search`, `platforms`, `platformMode`, `channel`).
 - **Create** calls send an `Idempotency-Key`, so a retried request never makes two listings or items. Listing **Client Reference ID** (`clientReferenceId`) gives you idempotency across runs too.
+- **Condition** uses Crossly's master values (`new`, `like_new`, `good`, `fair`, `poor`, `refurbished`); each marketplace's own condition is mapped from it when the listing publishes.
+- **Inventory items** carry the physical item (title, brand, size, stock, cost, storage). Price and description are listing facts in Crossly, so set them on the **Listing**, not the item.
 - **Set Stock** sets the *available* quantity (`mode: set | increase | decrease`) for one or many items in a single write and pushes it to every live listing. Prefer it to per-item updates: writes are the scarce rate-limit bucket.
 - **Offers** cover offers on Crossly marketplace listings (`GET /v1/offers`). Offers made on Poshmark, Mercari and the other marketplaces arrive through the **Offer Received** trigger.
 - The node is marked `usableAsTool`, so an n8n AI Agent can call it.
@@ -86,10 +88,19 @@ Output is the Crossly envelope `{ id, type, created, data }` (or only `data` wit
 | `refund.issued` | Refund Issued | A refund was issued on a platform. |
 | `return.requested` | Return Requested | A Crossly-marketplace buyer asked to return an order. |
 | `return.resolved` | Return Resolved | A return request closed. |
+| `order.disputed` | Order Disputed | A buyer opened a dispute or case. |
+| `tracking.updated` | Tracking Updated | A shipment's tracking status changed. |
+| `payout.sent` | Payout Sent | A payout was sent to you. |
 | `listing.created` | Listing Created | A listing was published on a platform (one event per marketplace). |
 | `listing.price_changed` | Price Changed | A listing price changed, from any path. |
 | `listing.delisted` | Listing Delisted | A platform listing came down. |
+| `listing.updated` | Listing Updated | A listing was edited. |
+| `listing.sold` | Listing Sold | A listing sold on a marketplace. |
+| `listing.publish_failed` | Listing Publish Failed | A crosspost to a marketplace failed. |
 | `inventory.quantity_changed` | Stock Changed | An item's stock changed, from any path. |
+| `inventory.created` | Inventory Item Created | An inventory item was created. |
+| `inventory.low_stock` | Low Stock | Available stock fell to or below the item's reorder point. |
+| `inventory.zero_qty` | Out of Stock | Available stock reached zero. |
 | `offer.received` | Offer Received | A buyer made an offer. |
 | `offer.accepted` | Offer Accepted | An offer was accepted, by you or an auto-respond rule. |
 | `offer.declined` | Offer Declined | An offer was declined. |
@@ -128,7 +139,9 @@ CI (`.github/workflows/ci.yml`) runs lint, build, tests and `npm pack --dry-run`
 3. `.github/workflows/release.yml` lints, builds, tests and packs the tarball, attests it with `actions/attest-build-provenance`, and creates a GitHub Release with the tarball attached.
 4. Publishing to npm runs only when the repository variable `PUBLISH_NPM` is `true`. It publishes the same attested tarball with `npm publish --provenance` from GitHub Actions, using npm trusted publishing (configure the `crossly-dev/crossly-n8n` repo + `release.yml` workflow + `npm` environment as a trusted publisher on npmjs.com) or an `NPM_TOKEN` secret.
 
-Verify a release artifact: `gh attestation verify n8n-nodes-crossly-0.1.0.tgz -R crossly-dev/crossly-n8n`.
+5. After publishing, the workflow runs `npx @n8n/scan-community-package` against the version it just published (the check n8n runs before verifying a node).
+
+Verify a release artifact: `gh attestation verify n8n-nodes-crossly-0.2.0.tgz -R crossly-dev/crossly-n8n`. Verify the npm provenance: `npm audit signatures` in a project that installs the package, or the *Provenance* panel on npmjs.com.
 
 ## n8n community node verification
 
@@ -142,9 +155,10 @@ To be listed as a **verified** node (installable on n8n Cloud and searchable in 
 | No runtime dependencies | none (`n8n-workflow` is a peer dependency, Node's `crypto` is built in) |
 | Passes the n8n linter (`n8n-node lint`, strict ruleset) | enforced in CI |
 | Credential has a test request and a documentation URL | `GET /v1/me`, API authentication docs |
-| Published to npm from GitHub Actions **with provenance** | `release.yml`, `npm publish --provenance` |
+| Published to npm from GitHub Actions **with provenance** | `release.yml`, `npm publish --provenance` (SLSA v1 provenance on npm since 0.1.1) |
+| Usable by the AI Agent | `usableAsTool: true` on the Crossly node |
 | MIT license, English UI, README with usage and credentials docs | yes |
-| Passes `npx @n8n/scan-community-package n8n-nodes-crossly` | run after the first npm publish |
+| Passes `npx @n8n/scan-community-package n8n-nodes-crossly` | run by `release.yml` after every publish |
 | No access to the file system or environment variables, no telemetry | none used |
 
 Then submit the package in the [n8n Creator Portal](https://creators.n8n.io) for review. See n8n's [verification guidelines](https://docs.n8n.io/integrations/creating-nodes/build/reference/verification-guidelines/) and [submit community nodes](https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/).

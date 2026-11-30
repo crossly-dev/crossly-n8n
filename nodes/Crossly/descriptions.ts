@@ -1,9 +1,9 @@
 import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
 
-// Marketplace ids as the Crossly API spells them (SDK `Platform` type and the
-// spec's taxonomy enum). Free text is accepted too, for marketplaces added later.
+// Marketplace ids as the Crossly API spells them (the API's platform ids).
 export const platformOptions: INodePropertyOptions[] = [
 	{ name: 'Amazon', value: 'amazon' },
+	{ name: 'Crossly Marketplace', value: 'crossly' },
 	{ name: 'Curtsy', value: 'curtsy' },
 	{ name: 'Depop', value: 'depop' },
 	{ name: 'eBay', value: 'ebay' },
@@ -20,12 +20,25 @@ export const platformOptions: INodePropertyOptions[] = [
 	{ name: 'Whatnot', value: 'whatnot' },
 ];
 
+// Crossly's master condition values; each marketplace's own condition is mapped from them on publish.
 const conditionOptions: INodePropertyOptions[] = [
 	{ name: 'Fair', value: 'fair' },
-	{ name: 'Good (Used)', value: 'good_used' },
+	{ name: 'Good', value: 'good' },
 	{ name: 'Like New', value: 'like_new' },
-	{ name: 'New With Tags', value: 'new_with_tags' },
-	{ name: 'New Without Tags', value: 'new_without_tags' },
+	{ name: 'New', value: 'new' },
+	{ name: 'Poor', value: 'poor' },
+	{ name: 'Refurbished', value: 'refurbished' },
+];
+
+const orderStatusOptions: INodePropertyOptions[] = [
+	{ name: 'Completed', value: 'completed' },
+	{ name: 'Delivered', value: 'delivered' },
+	{ name: 'Disputed', value: 'disputed' },
+	{ name: 'In Transit', value: 'in_transit' },
+	{ name: 'Label Purchased', value: 'label_purchased' },
+	{ name: 'Needs Fulfillment', value: 'needs_fulfillment' },
+	{ name: 'Refunded', value: 'refunded' },
+	{ name: 'Shipped', value: 'shipped' },
 ];
 
 const show = (resource: string, operation: string[]) => ({
@@ -102,7 +115,7 @@ const listingFields = (): INodeProperties[] => [
 		name: 'condition',
 		type: 'options',
 		options: conditionOptions,
-		default: 'good_used',
+		default: 'good',
 	},
 	{ displayName: 'Description', name: 'description', type: 'string', typeOptions: { rows: 4 }, default: '' },
 	{
@@ -113,8 +126,17 @@ const listingFields = (): INodeProperties[] => [
 		description: 'Comma-separated HTTPS image URLs. The first is the primary photo.',
 	},
 	{ displayName: 'Price', name: 'price', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
+	{
+		displayName: 'Quantity',
+		name: 'quantity',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 1,
+		description: 'Units offered on the marketplaces',
+	},
 	{ displayName: 'Size', name: 'size', type: 'string', default: '' },
 	{ displayName: 'SKU', name: 'sku', type: 'string', default: '' },
+	{ displayName: 'Tags', name: 'tags', type: 'string', default: '', description: 'Comma-separated search tags' },
 	{ displayName: 'Title', name: 'title', type: 'string', default: '' },
 	{ displayName: 'Weight (Lb)', name: 'weightLb', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
 	{ displayName: 'Weight (Oz)', name: 'weightOz', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
@@ -286,14 +308,15 @@ const inventoryFields = (): INodeProperties[] => [
 		name: 'condition',
 		type: 'options',
 		options: conditionOptions,
-		default: 'good_used',
+		default: 'good',
 	},
 	{
-		displayName: 'Description',
-		name: 'defaultDescription',
-		type: 'string',
-		typeOptions: { rows: 4 },
-		default: '',
+		displayName: 'Cost (Cents)',
+		name: 'costBasisCents',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 0,
+		description: 'What one unit cost you, in cents (e.g. 1250 for $12.50). Used for net profit.',
 	},
 	{
 		displayName: 'Image URLs',
@@ -301,6 +324,13 @@ const inventoryFields = (): INodeProperties[] => [
 		type: 'string',
 		default: '',
 		description: 'Comma-separated HTTPS image URLs. The first is the primary photo.',
+	},
+	{
+		displayName: 'Labels',
+		name: 'labels',
+		type: 'string',
+		default: '',
+		description: 'Comma-separated private labels for organizing your inventory',
 	},
 	{ displayName: 'Notes', name: 'notes', type: 'string', default: '', description: 'Private notes, never crossposted' },
 	{
@@ -311,12 +341,27 @@ const inventoryFields = (): INodeProperties[] => [
 		default: 0,
 		description: 'MSRP / compare-at price in dollars',
 	},
-	{ displayName: 'Price', name: 'defaultPrice', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
-	{ displayName: 'Quantity', name: 'quantity', type: 'number', typeOptions: { minValue: 0 }, default: 1 },
+	{
+		displayName: 'Quantity',
+		name: 'quantity',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 1,
+		description: 'Available stock. On update it goes through the same path as Set Stock, so live listings follow.',
+	},
 	{ displayName: 'Size', name: 'size', type: 'string', default: '' },
 	{ displayName: 'SKU', name: 'sku', type: 'string', default: '' },
+	{
+		displayName: 'Storage Bin',
+		name: 'storageBin',
+		type: 'string',
+		default: '',
+		description: 'Bin or shelf the item sits in',
+	},
 	{ displayName: 'Tags', name: 'tags', type: 'string', default: '', description: 'Comma-separated search tags' },
 	{ displayName: 'Title', name: 'defaultTitle', type: 'string', default: '' },
+	{ displayName: 'Weight (Lb)', name: 'weightLb', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
+	{ displayName: 'Weight (Oz)', name: 'weightOz', type: 'number', typeOptions: { minValue: 0 }, default: 0 },
 ];
 
 export const inventoryProperties: INodeProperties[] = [
@@ -335,7 +380,7 @@ export const inventoryProperties: INodeProperties[] = [
 			{
 				name: 'Update',
 				value: 'update',
-				description: 'Update an inventory item (does not push to live listings)',
+				description: 'Update an inventory item. Price and description live on the listing, not the item.',
 				action: 'Update an inventory item',
 			},
 		],
@@ -437,6 +482,13 @@ export const inventoryProperties: INodeProperties[] = [
 			},
 			{ displayName: 'SKU', name: 'sku', type: 'string', default: '', description: 'Exact SKU match' },
 			{
+				displayName: 'Search',
+				name: 'search',
+				type: 'string',
+				default: '',
+				description: 'Free-text search over your inventory',
+			},
+			{
 				displayName: 'Status',
 				name: 'status',
 				type: 'options',
@@ -495,6 +547,7 @@ export const orderProperties: INodeProperties[] = [
 		displayName: 'Carrier',
 		name: 'carrier',
 		type: 'string',
+		required: true,
 		default: '',
 		placeholder: 'usps',
 		description: 'Carrier code, e.g. usps, ups, fedex',
@@ -507,7 +560,16 @@ export const orderProperties: INodeProperties[] = [
 		placeholder: 'Add Field',
 		default: {},
 		...show('order', ['addTracking']),
-		options: [{ displayName: 'Tracking URL', name: 'trackingUrl', type: 'string', default: '' }],
+		options: [
+			{
+				displayName: 'Label Cost',
+				name: 'labelCost',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'What you paid for this postage, in dollars. Counted as a cost of the sale.',
+			},
+		],
 	},
 	{
 		displayName: 'Update Fields',
@@ -517,8 +579,18 @@ export const orderProperties: INodeProperties[] = [
 		default: {},
 		...show('order', ['update']),
 		options: [
+			{ displayName: 'Carrier', name: 'carrier', type: 'string', default: '', placeholder: 'usps' },
+			{
+				displayName: 'Label Cost',
+				name: 'labelCost',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'What you paid for postage you bought yourself, in dollars',
+			},
 			{ displayName: 'Notes', name: 'notes', type: 'string', default: '' },
-			{ displayName: 'Status', name: 'status', type: 'string', default: '', placeholder: 'shipped' },
+			{ displayName: 'Status', name: 'status', type: 'options', options: orderStatusOptions, default: 'shipped' },
+			{ displayName: 'Tracking Number', name: 'trackingNumber', type: 'string', default: '' },
 		],
 	},
 	...returnAllAndLimit('order'),
@@ -549,10 +621,9 @@ export const orderProperties: INodeProperties[] = [
 			{
 				displayName: 'Status',
 				name: 'status',
-				type: 'string',
-				default: '',
-				placeholder: 'needs_fulfillment',
-				description: 'Exact match, e.g. needs_fulfillment, shipped, delivered, refunded, disputed',
+				type: 'options',
+				options: orderStatusOptions,
+				default: 'needs_fulfillment',
 			},
 			{
 				displayName: 'Updated Since',

@@ -23,6 +23,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - name: n8n community package scan (local, before publishing)
+        run: npx --yes @n8n/scan-community-package .
       - id: pack
         run: echo "tarball=$(npm pack | tail -n 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
@@ -74,3 +76,22 @@ jobs:
         run: npm publish "${{ needs.build.outputs.tarball }}" --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  scan:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Wait for the version on the registry
+        run: |
+          for i in $(seq 1 20); do
+            npm view "n8n-nodes-crossly@${GITHUB_REF_NAME#v}" version && exit 0
+            sleep 15
+          done
+          exit 1
+      - name: n8n community package scan
+        run: npx --yes @n8n/scan-community-package "n8n-nodes-crossly@${GITHUB_REF_NAME#v}"

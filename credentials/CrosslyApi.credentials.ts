@@ -25,7 +25,7 @@ export class CrosslyApi implements ICredentialType {
 			required: true,
 			placeholder: 'crossly_pat_live_…',
 			description:
-				'A Crossly personal access token (Settings → API & webhooks). Grant the scopes your workflows need, e.g. listings:write, inventory:write, orders:write, webhooks:write.',
+				'A Crossly personal access token (Settings → API & webhooks). Grant the scopes your workflows need, e.g. listings:write, inventory:write, orders:write, sales:read, inbox:write (offers), webhooks:write.',
 		},
 		{
 			displayName: 'Base URL',

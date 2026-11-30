@@ -20,5 +20,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - name: n8n community package scan
+        run: npx --yes @n8n/scan-community-package .
       - name: Package contents
         run: npm pack --dry-run
