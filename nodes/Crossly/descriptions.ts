@@ -480,7 +480,6 @@ export const inventoryProperties: INodeProperties[] = [
 				default: [],
 				description: 'Items live on any of these marketplaces',
 			},
-			{ displayName: 'SKU', name: 'sku', type: 'string', default: '', description: 'Exact SKU match' },
 			{
 				displayName: 'Search',
 				name: 'search',
@@ -488,6 +487,7 @@ export const inventoryProperties: INodeProperties[] = [
 				default: '',
 				description: 'Free-text search over your inventory',
 			},
+			{ displayName: 'SKU', name: 'sku', type: 'string', default: '', description: 'Exact SKU match' },
 			{
 				displayName: 'Status',
 				name: 'status',
