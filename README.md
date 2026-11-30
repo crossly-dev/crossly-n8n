@@ -168,6 +168,11 @@ Then submit the package in the [n8n Creator Portal](https://creators.n8n.io) for
 - [Crossly API docs](https://crossly.net/docs) · [OpenAPI spec](https://crossly.net/openapi/seller.json) · [Webhooks](https://crossly.net/docs/api-webhooks)
 - [`@crossly/sdk`](https://github.com/crossly-dev/crossly-sdk) · [crossly-recipes](https://github.com/crossly-dev/crossly-recipes)
 
+## Links
+
+- [Create a free Crossly account](https://crossly.net/register)
+- [All Crossly developer tools](https://github.com/crossly-dev)
+
 ## License
 
 [MIT](LICENSE)
