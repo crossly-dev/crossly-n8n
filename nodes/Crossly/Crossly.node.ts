@@ -205,7 +205,7 @@ export class Crossly implements INodeType {
 					} else if (operation === 'addTracking') {
 						const id = this.getNodeParameter('orderId', i) as string;
 						const body = compact({
-							trackingNumber: this.getNodeParameter('trackingNumber', i) as string,
+							trackingNumber: String(this.getNodeParameter('trackingNumber', i)).replace(/\s+/g, ''),
 							carrier: this.getNodeParameter('carrier', i) as string,
 							...(this.getNodeParameter('additionalFields', i) as IDataObject),
 						});

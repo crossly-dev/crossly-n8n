@@ -18,6 +18,15 @@ test('accepts a Buffer body and extra signature versions', () => {
 	assert.equal(verifyCrosslySignature(Buffer.from(body), header, secret, t).valid, true);
 });
 
+test('accepts any v1 during a secret rotation', () => {
+	const previous = sign(t, body, 'old_secret');
+	const current = sign(t, body);
+	assert.equal(verifyCrosslySignature(body, `t=${t},v1=${previous},v1=${current}`, secret, t).valid, true);
+	assert.equal(verifyCrosslySignature(body, `t=${t},v1=${current},v1=${previous}`, secret, t).valid, true);
+	assert.equal(verifyCrosslySignature(body, `t=${t},v1=${previous}`, secret, t).reason, 'bad_signature');
+	assert.equal(verifyCrosslySignature(body, `t=${t}x,v1=${current}`, secret, t).reason, 'malformed_header');
+});
+
 test('rejects a re-serialised body', () => {
 	const reserialised = JSON.stringify(JSON.parse(body));
 	assert.notEqual(reserialised, body);

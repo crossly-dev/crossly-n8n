@@ -113,8 +113,16 @@ export class CrosslyTrigger implements INodeType {
 					try {
 						await crosslyApiRequest.call(this, 'DELETE', `/v1/webhooks/${encodeURIComponent(String(staticData.webhookId))}`);
 					} catch (error) {
-						this.logger.warn(`Crossly Trigger: could not delete webhook ${String(staticData.webhookId)}: ${(error as Error).message}`);
-						return false;
+						// 404: already deleted in Crossly (or by hand), so there is nothing left to remove.
+						const status = String(
+							(error as { httpCode?: unknown }).httpCode ??
+								(error as { cause?: { response?: { status?: unknown } } }).cause?.response?.status ??
+								'',
+						);
+						if (status !== '404') {
+							this.logger.warn(`Crossly Trigger: could not delete webhook ${String(staticData.webhookId)}: ${(error as Error).message}`);
+							return false;
+						}
 					}
 					delete staticData.webhookId;
 					delete staticData.webhookSecret;

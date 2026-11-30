@@ -541,6 +541,7 @@ export const orderProperties: INodeProperties[] = [
 		type: 'string',
 		required: true,
 		default: '',
+		description: 'Spaces are removed',
 		...show('order', ['addTracking']),
 	},
 	{

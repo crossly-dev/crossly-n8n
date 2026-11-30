@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-crossly",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "n8n community nodes for Crossly: crosspost listings, sync inventory, handle orders and offers, and trigger workflows on Crossly webhook events.",
   "license": "MIT",
   "homepage": "https://github.com/crossly-dev/crossly-n8n#readme",
